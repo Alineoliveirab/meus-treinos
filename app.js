@@ -1,6 +1,6 @@
 const CHAVE = 'meus-treinos.v1';
 const $ = (s, o = document) => o.querySelector(s);
-const tela = $('#tela'), dlg = $('#detalhe');
+const tela = $('#tela'), abertos = new Set();
 const TODOS = [...TREINOS, ...VIAGEM];
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -58,10 +58,6 @@ function sessao(t) {
   }
   return s;
 }
-const repsTxt = (r, e, i) => {
-  const v = r.includes('/') && i != null ? r.split('/')[i] : r.replaceAll('/', ', ');
-  return (/s$/.test(v) ? v.slice(0, -1) + ' s' : v + (i != null ? ' rep' : '')) + (EX[e].uni ? ' cada lado' : '');
-};
 const fmt = n => n.toLocaleString('pt-BR');
 
 // ---------- Telas ----------
@@ -74,7 +70,7 @@ function telaSemana() {
   const ini = segunda(), fez = id => db.sessoes.some(s => s.t === id && s.data >= ini && s.fim);
   const hoje = TREINOS.find(t => t.dia === DIAS[new Date().getDay()]), f = fase(), n = TREINOS.filter(t => fez(t.id)).length;
   return `<header class="topo"><h1>Sua semana</h1><p>${n ? `${n} de 5 treinos feitos` : '5 treinos, de segunda a sexta'}</p></header>
-  ${hoje ? `<a class="hoje" href="#/t/${hoje.id}"><span><small>Treino de hoje</small><strong>${hoje.nome}</strong><em>${minutos(hoje)} min com cardio</em></span>${figura(EX[hoje.blocos[0].it[0][0]].fig, 1)}</a>`
+  ${hoje ? `<a class="hoje" href="#/t/${hoje.id}"><span><small>Treino de hoje</small><strong>${hoje.nome}</strong><em>${minutos(hoje)} min com cardio</em></span></a>`
     : `<div class="hoje"><span><small>Hoje</small><strong>Descanso</strong><em>Se quiser, caminhe leve por 20 a 30 min.</em></span></div>`}
   <div class="lista">${TREINOS.map(t => cartao(t, fez(t.id))).join('')}</div>
   <section class="nota"><h2>Semana ${semana()}: ${f.nome}</h2><p>${f.txt}</p></section>
@@ -103,24 +99,25 @@ function dica(e, r, s) {
   const sobe = f.length >= 2 && f.every(x => x.reps >= max);
   return `<p class="dica">Última vez: ${fmt(kg)} kg em ${mostraData(u.data)}.${sobe ? ' Você fez todas as repetições. Se não houve dor, tente um pouco mais.' : ''}</p>`;
 }
+const comoFazer = x => `<div class="como"><h3>Como fazer</h3><ol>${x.passos.map(p => `<li>${p}</li>`).join('')}</ol><h3>Amplitude</h3><p>${x.a}</p><h3>Cuidado</h3><p>${x.c}</p>${x.joelho ? `<h3>Joelho</h3><p>${x.joelho}</p>` : ''}</div>`;
 function telaTreino(t) {
   const s = aberta(t), v = t.id[0] === 'v';
   return `<header class="topo"><a class="volta" href="#/${v ? 'viagem' : ''}">‹ ${v ? 'Viagem' : 'Semana'}</a><h1>${t.nome}</h1><p>${t.foco}</p>
     <p class="resumo">${minutos(t)} min${t.equip ? ` · ${t.equip === 'Nenhum' ? 'Sem equipamento' : t.equip}` : ` · ${t.cardio.min} min de cardio incluídos`}</p></header>
   <details class="aquece"><summary>Aquecimento <small>6 min</small></summary><ul>${t.aq.map(a => `<li>${a}</li>`).join('')}</ul></details>
   ${t.blocos.map((b, bi) => `<section><h2 class="bloco">${b.n}${b.circ ? ` <small>${qtd(t, b, b.it[0][1])} voltas</small>` : ''}</h2>${b.nota ? `<p class="expl">${b.nota}</p>` : ''}
-    ${b.it.map(it => { const [e, n, r, d] = it, x = EX[e]; return `<article class="ex" data-bloco="${bi}">
-      <button class="abre" data-ver="${e}">${figura(x.fig, 1)}<span class="txt"><strong>${x.n}</strong><small>${b.circ ? /s$/.test(r) ? repsTxt(r, e) : r.replaceAll('/', ', ') + ' repetições' + (EX[e].uni ? ' cada lado' : '') : `${qtd(t, b, n)} × ${repsTxt(r, e)} · descanso ${d} s`}</small><em>Ver como fazer</em></span></button>
-      ${dica(e, r, s)}${linhaSets(t, b, it, s)}</article>`; }).join('')}</section>`).join('')}
+    ${b.it.map(it => { const [e, n, r, d] = it, x = EX[e], q = qtd(t, b, n), ok = (s?.sets[e] || []).filter(y => y.ok).length; return `<details class="ex" data-bloco="${bi}" data-ex="${e}" ${abertos.has(e) ? 'open' : ''}>
+      <summary><span class="txt"><strong>${x.n}</strong>${x.uni ? '<small>cada lado</small>' : ''}</span><span class="qt">${ok >= q ? '<b aria-label="Feito">✓</b>' : ''}${b.circ ? '' : q + ' × '}${r.replaceAll('/', ', ').replace(/s$/, ' s')}</span></summary>
+      ${dica(e, r, s)}${linhaSets(t, b, it, s)}${b.circ ? '' : `<p class="desc">Descanso de ${d} s entre as séries.</p>`}${comoFazer(x)}</details>`; }).join('')}</section>`).join('')}
   ${t.cardio ? `<section><h2 class="bloco">Cardio</h2><article class="ex cardio"><div><strong>${t.cardio.n}</strong><small>${t.cardio.min} min</small><p>${t.cardio.t}</p></div><button class="marca" id="cardio" aria-pressed="${!!s?.cardio}" aria-label="Cardio feito">✓</button></article></section>` : ''}
   <button class="principal" id="fim">Concluir treino</button>`;
 }
 function telaExercicios() {
   const g = [['Glúteo e pernas', /Glúteo|coxa|Coxa|Posterior e|Panturrilha/], ['Costas', /ostas/], ['Ombros e braços', /mbro|íceps/], ['Abdômen e cardio', /Abd|Obl|Cardio/]], usados = new Set();
   const casa = new Set(VIAGEM.flatMap(t => t.blocos.flatMap(b => b.it.map(i => i[0]))));
-  return `<header class="topo"><h1>Exercícios</h1><p>Toque para ver o movimento, a amplitude e os cuidados.</p></header>${g.map(([n, re]) => {
+  return `<header class="topo"><h1>Exercícios</h1><p>Toque para ver para que serve, como fazer e os cuidados.</p></header>${g.map(([n, re]) => {
     const l = Object.entries(EX).filter(([e, x]) => !usados.has(e) && re.test(x.m)); l.forEach(([e]) => usados.add(e));
-    return `<section><h2 class="bloco">${n}</h2>${l.map(([e, x]) => `<button class="abre item" data-ver="${e}">${figura(x.fig, 1)}<span class="txt"><strong>${x.n}</strong><small>${x.m}${casa.has(e) ? ' · serve para viagem' : ''}</small></span></button>`).join('')}</section>`; }).join('')}`;
+    return `<section><h2 class="bloco">${n}</h2>${l.map(([e, x]) => `<details class="ex"><summary><span class="txt"><strong>${x.n}</strong><small>${x.m}${casa.has(e) ? ' · serve para viagem' : ''}</small></span></summary><p>${x.p}</p>${comoFazer(x)}</details>`).join('')}</section>`; }).join('')}`;
 }
 function telaProgresso() {
   const l = db.sessoes.filter(teveSerie), exs = Object.keys(EX).filter(e => EX[e].kg && l.some(s => s.sets[e]?.some(x => x.ok && x.kg)));
@@ -142,23 +139,7 @@ function mostra(topo = true) {
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#/' + aba ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (topo) scrollTo(0, 0);
 }
-addEventListener('hashchange', () => { if (dlg.open) dlg.close(); mostra(); });
-
-let quadro = 0;
-function abre(e) {
-  const x = EX[e];
-  $('#corpo').innerHTML = `${figura(x.fig, 0, 'id="anima"')}<h2>${x.n}</h2><p class="musc">${x.m}</p><p>${x.p}</p>
-    <h3>Passo a passo</h3><ol>${x.passos.map(p => `<li>${p}</li>`).join('')}</ol><h3>Amplitude</h3><p>${x.a}</p><h3>Cuidado</h3><p>${x.c}</p>${x.joelho ? `<div class="joelho"><h3>Joelho</h3><p>${x.joelho}</p></div>` : ''}`;
-  dlg.showModal(); dlg.scrollTop = 0; cancelAnimationFrame(quadro);
-  const svg = $('#anima');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { svg.outerHTML = `<div class="duas">${figura(x.fig, 0)}${figura(x.fig, 1)}</div>`; return; }
-  const t0 = performance.now();
-  const anima = t => { if (!dlg.open) return;
-    const c = ((t - t0) / 3600) % 1, k = c < .1 ? 0 : c < .42 ? (c - .1) / .32 : c < .55 ? 1 : 1 - (c - .55) / .45;
-    svg.innerHTML = desenha(x.fig, k * k * (3 - 2 * k)); quadro = requestAnimationFrame(anima); };
-  quadro = requestAnimationFrame(anima);
-}
-dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('#fecha')) dlg.close(); });
+addEventListener('hashchange', () => { abertos.clear(); mostra(); });
 
 // ---------- Descanso ----------
 const barra = $('#descanso'); let fimDesc = 0, tique, som;
@@ -185,9 +166,11 @@ tela.addEventListener('input', ev => {
   const { c, e, i } = ev.target.dataset; if (!c || !atual) return;
   campo(sessao(atual), e, +i)[c] = lerNum(ev.target.value); salva();
 });
+tela.addEventListener('toggle', ev => {
+  const e = ev.target.dataset?.ex; if (e) ev.target.open ? abertos.add(e) : abertos.delete(e);
+}, true);
 tela.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
-  if (b.dataset.ver) return abre(b.dataset.ver);
   if (b.id === 'baixa') return baixa();
   if (!atual) return;
   if (b.dataset.ok) {
