@@ -248,23 +248,32 @@ const C_INCL = { n: 'Esteira inclinada', min: 20, t: 'Inclinação de 4 a 8% e v
 const C_LEVE = { n: 'Caminhada firme', min: 20, t: 'Inclinação de 1 a 3% e velocidade de 5 a 6 km/h. Ritmo constante e confortável.' };
 const C_INT = { n: 'Esteira intervalada', min: 20, t: '3 min leve. Depois, 10 vezes: 30 s de caminhada bem rápida ou com inclinação alta + 1 min leve. Termine com 2 min leve. Corra só se o joelho estiver sem dor.' };
 
-// itens: [exercício, séries, repetições, descanso em segundos]. "30s" = segundos. circ = circuito.
+// Técnicas que aparecem junto do exercício.
+const TEC = {
+  piramide: ['Pirâmide', 'Suba um pouco a carga a cada série e faça menos repetições, dentro da faixa.'],
+  lenta: ['Descida lenta', 'Leve 3 a 4 segundos para descer o peso em todas as repetições.'],
+  pausa: ['Pausa na contração', 'Segure 2 segundos no ponto em que o músculo está mais contraído.'],
+  drop: ['Drop-set', 'Na última série, tire cerca de 30% da carga e continue, sem descanso, até quase não conseguir.'],
+  parcial: ['Repetições curtas no final', 'Depois da última série, faça mais 10 repetições curtas, sem descanso.'],
+  bi: ['Bi-set', 'Emende no próximo exercício da lista. Descanse só depois dos dois.'],
+};
+// itens: [exercício, séries, repetições, descanso em segundos, técnica]. "30s" = segundos. circ = circuito.
 const TREINOS = [
   { id: 'seg', dia: 'Seg', nome: 'Glúteo', foco: 'Volume e firmeza do glúteo', aq: AQ_INF, cardio: C_INCL,
-    blocos: [{ n: 'Musculação', it: [['pelvica', 4, '8–12', 90], ['legpress', 4, '10–12', 90], ['recuo', 3, '10', 75], ['coice', 3, '15', 45], ['abdutora', 3, '15–20', 45]] },
-             { n: 'Abdominal', it: [['prancha', 3, '30s', 30], ['bicicleta', 3, '20', 30]] }] },
+    blocos: [{ n: 'Musculação', it: [['pelvica', 4, '8–12', 90, 'pausa'], ['legpress', 4, '10–12', 90, 'lenta'], ['recuo', 3, '10', 75], ['abdutora', 4, '15–20', 45, 'drop'], ['coice', 3, '15', 45, 'bi'], ['ponte', 3, '20', 45, 'pausa']] },
+             { n: 'Abdominal', it: [['prancha', 3, '40s', 30, 'bi'], ['bicicleta', 3, '20', 30], ['elevapernas', 3, '12', 30]] }] },
   { id: 'ter', dia: 'Ter', nome: 'Costas e bíceps', foco: 'Costas desenhadas e braços definidos', aq: AQ_SUP, cardio: C_INCL,
-    blocos: [{ n: 'Musculação', it: [['puxada', 4, '8–12', 75], ['serrote', 3, '10–12', 60], ['remadacabo', 3, '10–12', 60], ['pulldown', 3, '12–15', 45], ['roscaw', 3, '10–12', 60], ['martelo', 3, '12', 45]] },
-             { n: 'Abdominal', it: [['crunchcabo', 3, '12–15', 45], ['pranchalateral', 2, '25s', 30]] }] },
+    blocos: [{ n: 'Musculação', it: [['puxada', 4, '8–12', 75, 'piramide'], ['remadacabo', 4, '10–12', 60, 'pausa'], ['serrote', 3, '10–12', 60, 'lenta'], ['pulldown', 3, '12–15', 45, 'bi'], ['facepull', 3, '15', 45], ['roscaw', 4, '10–12', 60, 'lenta'], ['martelo', 3, '12', 45, 'drop']] },
+             { n: 'Abdominal', it: [['crunchcabo', 3, '12–15', 45], ['pranchalateral', 3, '30s', 30]] }] },
   { id: 'qua', dia: 'Qua', nome: 'Posterior e glúteo', foco: 'Parte de trás da coxa e dobra do glúteo', aq: AQ_INF, cardio: C_LEVE,
-    blocos: [{ n: 'Musculação', it: [['stiff', 4, '8–10', 90], ['flexora', 4, '10–12', 60], ['sumo', 3, '12', 75], ['pullthrough', 3, '12–15', 60], ['adutora', 3, '15', 45], ['panturrilha', 3, '15', 45]] },
-             { n: 'Abdominal', it: [['elevapernas', 3, '10–12', 30], ['deadbug', 2, '16', 30]] }] },
+    blocos: [{ n: 'Musculação', it: [['stiff', 4, '8–10', 90, 'lenta'], ['flexora', 4, '10–12', 60, 'drop'], ['sumo', 4, '12', 75, 'piramide'], ['pullthrough', 3, '15', 60, 'pausa'], ['adutora', 3, '15', 45], ['panturrilha', 4, '15', 45, 'parcial']] },
+             { n: 'Abdominal', it: [['elevapernas', 3, '12', 30, 'bi'], ['deadbug', 3, '16', 30], ['abdbola', 3, '15', 30]] }] },
   { id: 'qui', dia: 'Qui', nome: 'Ombro, tríceps e costas', foco: 'Ombros definidos e segundo estímulo de costas', aq: AQ_SUP, cardio: C_INT,
-    blocos: [{ n: 'Musculação', it: [['puxadafechada', 3, '10–12', 75], ['desenvolvimento', 3, '8–12', 75], ['lateral', 4, '12–15', 45], ['facepull', 3, '15', 45], ['inverso', 2, '12–15', 45], ['tricepscorda', 3, '12', 45], ['frances', 2, '12', 45]] },
-             { n: 'Abdominal', it: [['abdbola', 3, '15', 30], ['prancha', 2, '40s', 30]] }] },
+    blocos: [{ n: 'Musculação', it: [['desenvolvimento', 4, '8–12', 75, 'piramide'], ['puxadafechada', 4, '10–12', 60, 'pausa'], ['lateral', 4, '12–15', 45, 'drop'], ['inverso', 3, '12–15', 45, 'bi'], ['facepull', 3, '15', 45, 'pausa'], ['tricepscorda', 4, '12', 45, 'drop'], ['frances', 3, '12', 45, 'lenta']] },
+             { n: 'Abdominal', it: [['abdbola', 3, '15', 30, 'bi'], ['prancha', 3, '40s', 30], ['crunchcabo', 3, '15', 30]] }] },
   { id: 'sex', dia: 'Sex', nome: 'Pernas completas', foco: 'Coxa, glúteo e um final mais intenso', aq: AQ_INF, cardio: C_LEVE,
-    blocos: [{ n: 'Musculação', it: [['agachasmith', 4, '8–12', 90], ['stepup', 3, '10', 60], ['extensora', 3, '12–15', 60], ['flexora', 3, '12', 60], ['abdutora', 3, '20', 45]] },
-             { n: 'Circuito final', circ: 1, nota: 'Faça os 4 em sequência e descanse 1 min no fim da volta.', it: [['ponte', 2, '20', 60], ['poli', 2, '60s', 60], ['agachaabd', 2, '20', 60], ['bicicleta', 2, '60s', 60]] }] },
+    blocos: [{ n: 'Musculação', it: [['agachasmith', 4, '8–12', 90, 'lenta'], ['stepup', 3, '10', 60], ['extensora', 4, '12–15', 60, 'pausa'], ['flexora', 3, '12', 60, 'lenta'], ['abdutora', 3, '20', 45, 'parcial']] },
+             { n: 'Circuito final', circ: 1, nota: 'Faça tudo em sequência e descanse 1 min no fim da volta.', it: [['ponte', 3, '20', 60], ['poli', 3, '60s', 60], ['agachaabd', 3, '20', 60], ['bicicleta', 3, '60s', 60]] }] },
 ];
 const VIAGEM = [
   { id: 'v1', dia: 'A', nome: 'Glúteo e pernas 20 + 1', foco: '20 repetições e 1 minuto, alternando', equip: 'Miniband', aq: AQ_V,
